@@ -697,6 +697,18 @@ describe("inline styles that declare a property more than once", () => {
     expect(styleOf(comp.serialize())).toBe("color: red !important; font-size: 48px");
   });
 
+  it("ignores colons in comments when editing and undoing an inline property", async () => {
+    const style = "/* color: red; */ color /* theme: dark */: blue; font-size: 40px";
+    const comp = await open(style);
+    expect(comp.getElement("hf-title")?.inlineStyles.color).toBe("blue");
+    comp.setStyle("hf-title", { color: "green" });
+    expect(styleOf(comp.serialize())).toBe(style.replace("blue", "green"));
+    comp.undo();
+    expect(styleOf(comp.serialize())).toBe(style);
+    comp.setStyle("hf-title", { color: null });
+    expect(styleOf(comp.serialize())).toBe("font-size: 40px");
+  });
+
   it("undoes to an !important value even if browsers reject it", async () => {
     const comp = await open("display: -moz-box !important; display: block");
     comp.setStyle("hf-title", { display: "flex" });

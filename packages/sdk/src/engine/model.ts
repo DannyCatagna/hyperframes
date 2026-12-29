@@ -346,14 +346,26 @@ const declaredProp = (name: string) => (name.startsWith("--") ? name : toCamel(n
 function parseStyleAttr(styleAttr: string): StyleDeclaration[] {
   const declarations: StyleDeclaration[] = [];
   for (const decl of splitStyleDeclarations(styleAttr)) {
-    const idx = decl.indexOf(":");
-    if (idx === -1) continue;
+    // In "/* color: red; */ color: blue" only the second colon separates the name and value.
+    let idx = 0;
+    let start = 0;
+    let key = "";
+    for (; idx < decl.length && decl[idx] !== ":"; idx++) {
+      const end = styleTokenEnd(decl, idx);
+      if (decl.startsWith("/*", idx)) {
+        key += decl.slice(start, idx) + " ";
+        start = end + 1;
+      }
+      idx = end;
+    }
+    if (idx >= decl.length) continue;
+    const prop = (key + decl.slice(start, idx)).trim();
+    if (!prop) continue;
     const name = decl.slice(0, idx).trim();
     const raw = decl.slice(idx + 1).trimStart();
     const trimmed = raw.trimEnd();
     const value = raw === trimmed || keepsStyleSeparator(trimmed) ? trimmed : raw;
-    if (!name) continue;
-    declarations.push({ prop: declaredProp(name), name, value });
+    declarations.push({ prop: declaredProp(prop), name, value });
   }
   return declarations;
 }
